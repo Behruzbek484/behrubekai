@@ -1,0 +1,6 @@
+{
+  "name": "BehrubekAi — Qwen3.5-2B Local AI & Uzbek RAG Studio",
+  "description": "Self-contained local Qwen2.5-3B-Instruct AI engine with Uzbek morphological stemming, precision SQLite fact retrieval, and hybrid TF-IDF RAG pipeline.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

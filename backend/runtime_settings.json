@@ -1,0 +1,6 @@
+{
+  "web_search_enabled": true,
+  "web_search_timeout_sec": 8.0,
+  "model_path": "",
+  "rag_db_path": ""
+}

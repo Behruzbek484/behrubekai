@@ -1,0 +1,222 @@
+=== [ID: KB-01] | [KATEGORIYA: Dasturlash Arxitekturasi] | [MAVZU: Python Asyncio, Event Loop va Asinxron Algoritmlar] ===
+Python `asyncio` kutubxonasi bir oqimli (single-threaded) Event Loop asosida ishlaydi va I/O-bound (tarmoq, API, fayl, ma'lumotlar bazasi) operatsiyalarni kutmasdan konkurent bajarish uchun mo'ljallangan.
+Aniq faktlar va qoidalar:
+1. Coroutine (`async def`): `await` nuqtasida boshqaruvni Event Loop'ga topshiradi, shu vaqtda boshqa vazifalar ishlaydi.
+2. `asyncio.gather(*tasks)` va `asyncio.TaskGroup`: bir nechta vazifani parallel kutadi; `asyncio.Semaphore(n)` bir vaqtdagi maksimal ulanishlar sonini cheklaydi.
+3. Kritik xato: `async def` ichida `time.sleep()` yoki sinxron `requests.get()` chaqirish butun Event Loop'ni muzlatib qo'yadi — o'rniga `await asyncio.sleep()`, `httpx.AsyncClient` yoki `asyncio.to_thread()` ishlatiladi.
+4. CPU-bound (og'ir hisob-kitob) vazifalar uchun `asyncio` emas, `ProcessPoolExecutor` / `multiprocessing` tanlanadi.
+
+=== [ID: KB-02] | [KATEGORIYA: Ma'lumotlar Bazasi] | [MAVZU: SQLite B-Tree Indekslar, WAL Rejimi va FTS5 BM25 Qidiruv] ===
+SQLite relyatsion bazasida B-Tree indekslar qidiruvni O(N) (Full Table Scan) dan O(log N) gacha tezlashtiradi. Matn qidiruvida esa FTS5 (Full-Text Search 5) virtual jadvallari va BM25 reyting formulasi qo'llaniladi.
+Aniq faktlar va qoidalar:
+1. `PRAGMA journal_mode=WAL;` (Write-Ahead Logging): o'qish va yozish bir-birini bloklamaydi, konkurent o'qish tezligi sezilarli oshadi; `PRAGMA busy_timeout=15000;` qisqa qulflanishlarda `database is locked` xatosining oldini oladi.
+2. Kompozit indeks `(col_a, col_b)` chapdan o'ngga (leftmost prefix) ishlaydi: faqat `col_b` bo'yicha `WHERE` qilinsa, indeks ishlamaydi.
+3. FTS5 `bm25()` qiymati SQLite'da qanchalik kichik (ko'proq manfiy) bo'lsa, hujjat so'rovga shunchalik mos hisoblanadi (`ORDER BY bm25(tbl) ASC`).
+
+=== [ID: KB-03] | [KATEGORIYA: O'zbek Kompyuter Lingvistikasi] | [MAVZU: O'zbek Tili Agglyutinativ Morfologiyasi va Stemming] ===
+O'zbek tili turkiy tillar oilasiga mansub agglyutinativ (qo'shimchali) til bo'lib, o'zakka tartib bilan so'z yasovchi, ko'plik (`-lar`), egalik (`-im`, `-ing`, `-i/-si`, `-imiz`) va kelishik (`-ning`, `-ni`, `-ga`, `-da`, `-dan`) qo'shimchalari ulanadi (masalan: `dasturchi + lar + imiz + ning`).
+Aniq qoidalar:
+1. Imlo normalizatsiyasi: `o'` va `g'` harflarida uchraydigan barcha apostrof belgilari (`'`, `‘`, `’`, `` ` ``, `ʻ`, `ʼ`) va kirill-lotin yozuvi qidiruvdan oldin yagona lotin standartiga keltiriladi.
+2. Fonetik almashish: o'zak oxiridagi `k/q` unli bilan boshlanuvchi qo'shimcha olganda `g/g'` ga aylanadi (`yurak -> yuragi`, `qishloq -> qishlog'i`), shuning uchun stemmer faqat shu holatda asl o'zakni tiklashi, `debug`/`config` kabi texnik atamalarni buzmasligi shart.
+
+=== [ID: KB-04] | [KATEGORIYA: Sun'iy Intellekt va LLM] | [MAVZU: Qwen3.5-4B Gibrid Arxitekturasi, GGUF Q5_K_M Kvantlash va KV-Cache] | [MANBA: Qwen3.5 Model Card & llama.cpp Docs] | [DOMEN: tech_official] ===
+Qwen3.5-4B — Gated DeltaNet (chiziqli e'tibor) va Grouped-Query Attention qatlamlarini birlashtirgan gibrid (`qwen35`) ko'p tilli (jumladan o'zbek tili) til modeli.
+Aniq texnik faktlar:
+1. GGUF Q5_K_M kvantlash (~2.93 GiB): Q4_K_M dan yuqoriroq aniqlikni saqlagan holda 8B modelga qaraganda CPU da ~1.7x–2x tezroq ishlaydi va ~1.7 GB RAM tejaydi.
+2. KV-Cache prefiks qayta ishlatilishi (Prefix Caching): `llama.cpp` da promptning boshlanishi (`system` xabari) har so'rovda baytma-bayt bir xil qolsa, oldingi tokenlar qayta hisoblanmaydi va TTFT (birinchi token vaqti) keskin tezlashadi.
+3. Q8_0 KV-cache + Flash Attention xotira sarfini qisqartirib, 4096 kontekst oynasida tezkor va barqaror javob berish imkonini ta'minlaydi.
+
+=== [ID: KB-05] | [KATEGORIYA: AI Muhandisligi] | [MAVZU: Selective Hybrid RAG, RRF va Lost in the Middle Muammosi] ===
+LLM ga ortiqcha yoki mavzuga aloqasiz matnlarni tiqishtirish (Context Stuffing) sifatni pasaytiradi:
+1. "Lost in the Middle": kontekst o'rtasidagi faktlarga modelning e'tibori susayadi va gallyutsinatsiya kuchayadi.
+2. Precision Gate (Aniqlik darvozasi): qidiruv natijalari faqat ham yuqori ball (BM25 + TF-IDF / RRF), ham so'rovdagi aniq mavzu o'zagi hujjat sarlavhasi yoki tanasida tasdiqlangandagina modelga beriladi.
+3. Reciprocal Rank Fusion (RRF): `score = sum(1 / (k + rank))` formulasi turli qidiruv dvigatellari (FTS5 + TF-IDF) reytinglarini kalibrlashsiz adolatli birlashtiradi.
+
+=== [ID: KB-06] | [KATEGORIYA: Algoritmlar va Ma'lumotlar Tuzilmasi] | [MAVZU: Big-O Murakkablik, Binary Search va Graf Algoritmlari] ===
+Algoritm samaradorligi vaqt (Time Complexity) va xotira (Space Complexity) bo'yicha Big-O notatsiyasida baholanadi:
+- `O(1)`: Hash Table (`dict` / `set` / `Map`) orqali o'rtacha qidirish, qo'shish va o'chirish.
+- `O(log N)`: Saralangan massivda Ikkilik qidiruv (Binary Search) va balanslangan B-Tree operatsiyalari. 1 million elementda eng ko'pi 20 qadam.
+- `O(N log N)`: Taqqoslashga asoslangan optimal saralashlar — Timsort (Python/Java), Merge Sort (barqaror, O(N) xotira), Heap Sort (O(1) xotira).
+- Graf qidiruvlari: `BFS` (navbat/queue, vaznsiz grafda eng qisqa yo'l, O(V+E)), `DFS` (stek/rekursiya, sikl va komponent aniqlash, O(V+E)), `Dijkstra` (manfiy bo'lmagan vaznli grafda Min-Heap bilan O((V+E) log V)).
+
+=== [ID: KB-07] | [KATEGORIYA: Dasturiy Ta'minot Muhandisligi] | [MAVZU: Clean Code va SOLID Arxitektura Tamoyillari] ===
+Barqaror va o'zgartirishga chidamli dasturiy tizimlar 5 ta SOLID tamoyiliga tayanadi:
+1. SRP (Single Responsibility): har bir modul/klass faqat bitta aniq sabab bilan o'zgarishi kerak.
+2. OCP (Open/Closed): yangi imkoniyat qo'shish mavjud ishlayotgan kodni buzmasdan kengaytirish orqali qilinadi.
+3. LSP (Liskov Substitution): voris klass ota klass o'rnida tizim shartnomasini buzmasdan ishlay olishi shart.
+4. ISP (Interface Segregation): bitta katta interfeys o'rniga kichik va maqsadli interfeyslar ishlatiladi.
+5. DIP (Dependency Inversion): biznes mantiq konkret baza/kutubxonaga emas, abstraktsiyaga bog'lanadi.
+
+=== [ID: KB-08] | [KATEGORIYA: Kiberxavfsizlik] | [MAVZU: SQL Injection, Parametrlangan So'rovlar va Parol Xeshlash] ===
+Ma'lumotlar bazasi va autentifikatsiya xavfsizligining qat'iy qoidalari:
+1. SQL Injection himoyasi: foydalanuvchi kiritgan matnni hech qachon string ulash (`f"... {user}"`) orqali SQL ga qo'shma; doimo parametrlangan so'rov (`cursor.execute("SELECT * FROM users WHERE id = ?", (uid,))`) ishlat.
+2. Parol saqlash: parol hech qachon ochiq matnda yoki oddiy MD5/SHA-256 da saqlanmaydi; faqat tuzlangan (salted) sekin KDF algoritmlari — `Argon2id` (tavsiya etiladi) yoki `bcrypt` ishlatiladi.
+3. Minimal huquq tamoyili (Least Privilege): tahliliy qidiruvlar read-only ulanish bilan chegaralanadi.
+
+=== [ID: KB-09] | [KATEGORIYA: Dasturlash Arxitekturasi] | [MAVZU: Monolit va Mikroservis Arxitekturasi Farqi va Tanlash Mezonlari] ===
+Monolit — barcha modullar bitta deploy qilinadigan ilova va odatda yagona bazada ishlaydigan arxitektura. Mikroservislar — har bir biznes domeni mustaqil servis va o'z ma'lumotlar bazasiga ega bo'lib, tarmoq (HTTP/gRPC/Queue) orqali muloqot qiladigan tizim.
+Aniq tanlov mezonlari:
+1. Kichik va o'rta jamoa (1–15 dasturchi) yoki MVP uchun deyarli har doim **Modulli Monolit** afzal: debug oson, ACID tranzaksiyalar sodda, tarmoq kechikishi yo'q, DevOps xarajati past.
+2. Mikroservislar faqat bir nechta mustaqil jamoalar parallel deploy qilishi, turli qismlar turlicha yuklama (scale) talab qilishi va kuchli observabilty/CI-CD mavjud bo'lganda o'zini oqlaydi.
+3. Mikroservis xavflari: taqsimlangan tranzaksiyalar (Saga/Outbox pattern kerak), tarmoq uzilishlari, ma'lumotlar mosligining kechikishi (eventual consistency).
+
+=== [ID: KB-10] | [KATEGORIYA: Tarmoq va API] | [MAVZU: REST, GraphQL, WebSocket va SSE Taqqoslash] ===
+Mijoz va server aloqa protokollarining aniq farqi:
+1. REST (HTTP JSON): keshlash (CDN/HTTP cache) eng oson, resurslarga asoslangan standart CRUD API lar uchun eng barqaror tanlov.
+2. GraphQL: mijoz aynan kerakli maydonlarni bitta so'rovda oladi (over-fetching yo'q), lekin murakkab keshlash va N+1 so'rov xavfi (DataLoader bilan hal qilinadi) mavjud.
+3. SSE (Server-Sent Events): serverdan mijozga bir tomonlama real-vaqt oqimi (masalan LLM token streaming, bildirishnomalar), oddiy HTTP ustida ishlaydi va avtomatik qayta ulanadi.
+4. WebSocket: ikki tomonlama (full-duplex) doimiy ulanish — jonli chat, multiplayer o'yinlar va hamkorlikdagi muharrirlar uchun.
+
+=== [ID: KB-11] | [KATEGORIYA: Ma'lumotlar Bazasi] | [MAVZU: PostgreSQL, SQLite va NoSQL Tanlash hamda ACID Tranzaksiyalar] ===
+ACID — relyatsion bazalar ishonchliligining 4 ustuni: Atomicity (hammasi bajariladi yoki hammasi bekor qilinadi), Consistency (qoidalar saqlanadi), Isolation (parallel tranzaksiyalar bir-birini buzmaydi), Durability (commit qilingan ma'lumot o'chmaydi).
+Baza tanlash qoidalari:
+1. SQLite: bitta serverli ilovalar, lokal dasturlar, o'qish ko'p va yozish o'rtacha yuklamali tizimlar uchun juda tezkor va nol konfiguratsiyali.
+2. PostgreSQL: ko'p foydalanuvchili yuqori yozish yuklamasi, murakkab JOIN/JSONB/pgvector, qat'iy ACID va gorizontal read-replica kerak bo'lganda standart tanlov.
+3. NoSQL (Redis/MongoDB): Redis — xotiradagi kesh, rate limiting va navbatlar uchun; hujjat bazalari — sxemasi tez o'zgaruvchan, kam bog'lanishli ma'lumotlar uchun.
+4. N+1 muammosi: sikl ichida har bir qator uchun alohida `SELECT` yuborish bazani cho'ktiradi — `JOIN` yoki `WHERE id IN (...)` batching bilan hal qilinadi.
+
+=== [ID: KB-12] | [KATEGORIYA: Samaradorlik va Keshlash] | [MAVZU: Keshlash Strategiyalari (Cache-Aside, Write-Through, TTL, Redis)] ===
+Keshlash takroriy og'ir hisob-kitob va baza so'rovlarini millisekundlargacha qisqartiradi, lekin noto'g'ri invalidatsiya eskirgan ma'lumot (stale data) keltirib chiqaradi.
+Asosiy strategiyalar:
+1. Cache-Aside (Lazy Loading): ilova avval keshdan qidiradi; topilmasa (cache miss) bazadan olib keshga TTL bilan yozadi. Eng keng tarqalgan va chidamli usul.
+2. Write-Through: yozish paytida avval kesh va baza birga yangilanadi — o'qish har doim yangi, lekin yozish sekinroq.
+3. Cache Stampede himoyasi: bitta mashhur kalit TTL tugaganda minglab so'rov bir vaqtda bazaga urilmasligi uchun mutex lock yoki TTL jitter (tasodifiy siljish) qo'llaniladi.
+
+=== [ID: KB-13] | [KATEGORIYA: Python Dasturlash] | [MAVZU: Python GIL, Threading, Multiprocessing va Asyncio Farqi] ===
+CPython'da GIL (Global Interpreter Lock) bir vaqtning o'zida faqat bitta oqim (thread) Python baytkodini bajarishiga ruxsat beradi.
+Aniq tanlov jadvali:
+1. `asyncio`: minglab I/O ulanishlar (HTTP, WebSocket, DB) uchun eng kam xotira sarflaydigan yechim.
+2. `threading` (`ThreadPoolExecutor`): sinxron I/O kutubxonalar (fayl, eski SDK) bilan ishlashda qulay, chunki I/O kutish vaqtida GIL bo'shatiladi.
+3. `multiprocessing` (`ProcessPoolExecutor`): CPU-bound og'ir hisoblar (rasm/video, shifrlash, massiv tahlili) uchun har bir protsess o'z GIL i bilan barcha CPU yadrolaridan foydalanadi.
+
+=== [ID: KB-14] | [KATEGORIYA: JavaScript Dasturlash] | [MAVZU: JavaScript Event Loop, Call Stack, Microtask va Macrotask] ===
+JavaScript bitta asosiy oqimda (single-threaded) ishlaydi va asinxronlikni Event Loop orqali boshqaradi:
+1. Avval **Call Stack** dagi barcha sinxron kod bajariladi.
+2. Call Stack bo'shagach, Node.js da `process.nextTick`, so'ng BARCHA **Microtask Queue** vazifalari (`Promise.then/catch/finally`, `async/await` davomi, `queueMicrotask`) oxirigacha bajariladi.
+3. Shundan keyingina **Macrotask Queue** (`setTimeout`, `setInterval`, I/O, UI hodisalar) dan bitta vazifa olinadi va yana Microtask navbati tekshiriladi.
+Natija: `setTimeout(fn, 0)` har doim `Promise.resolve().then(...)` dan KEYIN bajariladi.
+
+=== [ID: KB-15] | [KATEGORIYA: JavaScript Dasturlash] | [MAVZU: JavaScript Closure, Lexical Scope va Memory Leak Oldini Olish] ===
+Closure (yopiq muhit) — ichki funksiyaning tashqi funksiya o'zgaruvchilarini tashqi funksiya tugagandan keyin ham Lexical Environment ichida saqlab qolishi. Inkapsulyatsiya, React hooklari, memoization va debounce/throttle asosini tashkil etadi.
+Memory Leak (xotira oqishi) asosiy 4 sababi:
+1. `clearInterval` / `clearTimeout` qilinmagan taymerlar.
+2. O'chirilgan DOM elementlariga biriktirilgan `addEventListener` larning olib tashlanmasligi.
+3. Katta obyekt/massivlarni keraksiz ushlab qolgan closure lar va global o'zgaruvchilar.
+4. Bekor qilinmagan `fetch` / `WebSocket` ulanishlari (`AbortController` bilan tozalash shart).
+
+=== [ID: KB-16] | [KATEGORIYA: JavaScript Dasturlash] | [MAVZU: Hoisting, var/let/const, Debounce/Throttle va Massiv Metodlari] ===
+1. `var` function-scoped va `undefined` sifatida yuqoriga ko'tariladi (hoisting); `let` va `const` block-scoped bo'lib, e'londan oldin murojaat qilinsa Temporal Dead Zone (TDZ) sababli `ReferenceError` beradi.
+2. `Debounce`: ketma-ket hodisalar to'xtagandan N ms o'tib 1 marta ishlaydi (qidiruv inputi). `Throttle`: har N ms da ko'pi bilan 1 marta ishlaydi (scroll/resize).
+3. Massiv metodlari (immutability): `map()` — har elementni o'zgartirib yangi massiv qaytaradi; `filter()` — shartga moslarini saralaydi; `reduce()` — yagona natijaga jamlaydi. Asl massivni tasodifan o'zgartiruvchi `sort()`/`splice()` o'rniga nusxa (`[...arr].sort()`) ishlatish xavfsizroq.
+
+=== [ID: KB-17] | [KATEGORIYA: Frontend va React] | [MAVZU: React Rendering, Hooks (useState, useEffect, useMemo) va Ko'p Uchraydigan Xatolar] ===
+React Virtual DOM va Reconciliation orqali faqat holati (`state`) yoki `props` i o'zgargan qismlarni yangilaydi.
+Asosiy qoidalar va xatolar:
+1. Render vaqtida `setState` chaqirish taqiqlanadi — aks holda cheksiz sikl yoki *"Cannot update a component while rendering a different component"* xatosi chiqadi; holat o'zgarishi event handler yoki `useEffect` da qilinadi.
+2. `useEffect` ichida taymer, subscription yoki `fetch` ochilsa, cleanup funksiyasi (`return () => ...`) yozilishi shart.
+3. Ro'yxatlarda `key` sifatida massiv indeksini (`index`) emas, barqaror noyob `id` ni ishlatish kerak, aks holda tartib o'zgarganda komponent holati buziladi.
+4. `useMemo` / `useCallback` ni hamma joyga emas, faqat og'ir hisob yoki `React.memo` bilan o'ralgan bola komponentlarga uzatiladigan qiymatlarga qo'llash to'g'ri.
+
+=== [ID: KB-18] | [KATEGORIYA: TypeScript] | [MAVZU: TypeScript Tip Xavfsizligi, Generics va Type Narrowing] ===
+TypeScript kompilyatsiya bosqichida tip xatolarini aniqlaydi, runtime da esa sof JavaScript ga aylanadi (tiplar runtime da mavjud emas).
+Amaliy qoidalar:
+1. `any` o'rniga `unknown` ishlatib, `typeof`, `in`, `Array.isArray` yoki Discriminated Union orqali tipni toraytirish (Type Narrowing) xavfsizroq.
+2. Tashqi API/JSON dan kelgan ma'lumotni faqat `as Type` bilan majburlash runtime xatosini yashiradi — haqiqiy runtime tekshiruv (masalan Zod yoki aniq type guard) qo'llaniladi.
+3. Generics (`function wrap<T>(val: T): T`) kod takrorini yo'qotib, tip aniqligini saqlab qoladi.
+
+=== [ID: KB-19] | [KATEGORIYA: Kiberxavfsizlik] | [MAVZU: XSS, CSRF, CORS va JWT vs Session Autentifikatsiya] ===
+Web ilovalarda eng muhim xavfsizlik mexanizmlari:
+1. XSS (Cross-Site Scripting): ishonchsiz matnni `innerHTML` / `dangerouslySetInnerHTML` orqali kiritish zararli JS ishga tushiradi — doim `textContent` yoki qat'iy sanitizatsiya + CSP header ishlatiladi.
+2. CSRF (Cross-Site Request Forgery): brauzer cookie ni avtomatik yuborishidan foydalanadi — himoya: `SameSite=Lax/Strict` cookie + CSRF token.
+3. CORS: server tomonidan `Access-Control-Allow-Origin` orqali qaysi domen so'rov yubora olishini belgilaydigan brauzer siyosati; credential (`Cookie`) bilan `*` ishlatilmaydi.
+4. JWT vs Session: Session cookie serverda darhol bekor (revoke) qilinishi oson; JWT stateless va mikroservislarga qulay, lekin access token qisqa muddatli (5–15 daqiqa), refresh token esa `HttpOnly; Secure; SameSite` cookie da saqlanishi shart (`localStorage` XSS ga ochiq).
+
+=== [ID: KB-20] | [KATEGORIYA: Tarmoq va HTTP] | [MAVZU: HTTP Status Kodlari va Rate Limiting (429 Too Many Requests)] ===
+Muhim HTTP status kodlari:
+- `200 OK`, `201 Created`, `204 No Content` — muvaffaqiyatli.
+- `301/302` — yo'naltirish, `304 Not Modified` — kesh yangi.
+- `400 Bad Request` — so'rov noto'g'ri, `401 Unauthorized` — autentifikatsiya yo'q/xato, `403 Forbidden` — huquq yetarli emas, `404 Not Found` — topilmadi, `409 Conflict` — ziddiyat, `422 Unprocessable Entity` — validatsiya xatosi.
+- `429 Too Many Requests` — so'rov limiti oshdi; javobda `Retry-After` sarlavhasi bo'lishi va mijoz exponential backoff + jitter bilan qayta urinishi kerak.
+- `500 Internal Server Error`, `502 Bad Gateway`, `503 Service Unavailable`, `504 Gateway Timeout` — server/proksi xatolari.
+Rate limiting algoritmlari: Token Bucket (qisqa burst larga ruxsat), Sliding Window Log/Counter (aniq oyna chegarasi), Leaky Bucket (barqaror oqim).
+
+=== [ID: KB-21] | [KATEGORIYA: Algoritmlar va Ma'lumotlar Tuzilmasi] | [MAVZU: Dinamik Dasturlash (DP), Memoization va Two Pointers] ===
+Dinamik Dasturlash (DP) ikki shart bajarilganda qo'llaniladi: 1) Optimal substruktura (katta masala kichik optimal yechimlardan tuziladi); 2) Takrorlanuvchi kichik masalalar (Overlapping Subproblems).
+Yondashuvlar:
+- Top-Down (Memoization): rekursiya + kesh (`dict`/`lru_cache`).
+- Bottom-Up (Tabulation): jadvalni kichikdan kattaga sikl bilan to'ldirish (rekursiya stack overflow xavfi yo'q, ko'pincha xotirani O(1) gacha siqish mumkin).
+Two Pointers va Sliding Window texnikalari massiv/satr masalalarini O(N^2) dan O(N) gacha tushiradi.
+
+=== [ID: KB-22] | [KATEGORIYA: DevOps va Git] | [MAVZU: Git Merge vs Rebase va Docker Konteynerizatsiya] ===
+1. `git merge`: ikki tarmoq tarixini o'zgartirmasdan yangi merge commit bilan birlashtiradi — umumiy (shared) tarmoqlar uchun xavfsiz.
+2. `git rebase`: mahalliy commitlarni asosiy tarmoq ustiga chiziqli qilib qayta yozadi — tarix toza bo'ladi, LEKIN boshqalar ishlayotgan umumiy `main` tarmog'ida hech qachon `rebase + force push` qilinmaydi.
+3. Docker: ilova va uning barcha kutubxonalarini yengil izolyatsiyalangan konteynerda ishlatadi (virtual mashinadan farqli o'laroq host yadrosini ulashadi). Ko'p bosqichli (multi-stage) Dockerfile tasvir hajmini keskin kamaytiradi va xavfsizlikni oshiradi.
+
+=== [ID: KB-23] | [KATEGORIYA: O'zbekiston Tarixi va Ilm-Fani] | [MAVZU: Amir Temur va Temuriylar Saltanati (Aniq Faktlar)] ===
+Amir Temur ibn Amir Tarag'oy (1336-yil 9-aprel, Kesh / hozirgi Shahrisabz yaqinidagi Xo'ja Ilg'or qishlog'i — 1405-yil 18-fevral, O'tror) — buyuk sarkarda, davlat arbobi va Temuriylar saltanati asoschisi.
+Aniq tarixiy faktlar:
+- Otasi — Amir Tarag'oy (barlos beklari vakili), onasi — Tekina xotun (Tekina begim).
+- 1370-yilda Movarounnahrda markazlashgan davlat tuzib, Samarqandni poytaxt qilgan.
+- «Temur tuzuklari» asari davlat boshqaruvi, adolat va harbiy tartib qoidalarini jamlagan tarixiy manbadir.
+- Temuriylar davri ilm-fan va me'morchilik yuksalishi (Temuriylar Renessansi) bilan mashhur (Go'ri Amir, Bibixonim, Shohi Zinda, Oqsaroy).
+
+=== [ID: KB-24] | [KATEGORIYA: O'zbekiston Tarixi va Ilm-Fani] | [MAVZU: Muhammad ibn Muso al-Xorazmiy (Algoritm va Algebra Asoschisi)] ===
+Muhammad ibn Muso al-Xorazmiy (taxminan 783–850-yillar, Xorazm — Bag'dod) — buyuk matematik, astronom va geograf, Bag'doddagi «Bayt ul-Hikma» (Donishmandlar uyi) yetakchi olimi.
+Aniq faktlar:
+- «Al-kitob al-muxtasar fi hisob al-jabr val-muqobala» asari bilan **algebra** faniga mustaqil fan sifatida asos solgan («algebra» so'zi `al-jabr` dan olingan).
+- O'nlik sanoq tizimi va nol (0) raqamining qo'llanishini tizimlashtirgan; uning lotincha nomi (`Algoritmi`) zamonaviy **algoritm** atamasining kelib chiqishiga asos bo'lgan.
+
+=== [ID: KB-25] | [KATEGORIYA: O'zbekiston Tarixi va Ilm-Fani] | [MAVZU: Alisher Navoiy (O'zbek Adabiy Tili Asoschisi)] ===
+Nizomiddin Mir Alisher Navoiy (1441-yil 9-fevral, Hirot — 1501-yil 3-yanvar, Hirot) — buyuk shoir, mutafakkir va davlat arbobi, eski o'zbek (chig'atoy) adabiy tilining asoschisi.
+Aniq faktlar:
+- Eng mashhur asari — besh dostondan iborat **«Xamsa»** (1483–1485): «Hayrat ul-abror», «Farhod va Shirin», «Layli va Majnun», «Sab'ai sayyor», «Saddi Iskandariy».
+- «Xazoyin ul-maoniy» (4 devon) lirik merosi va «Muhokamat ul-lug'atayn» (1499) asarida turkiy (o'zbek) tilining boy imkoniyatlarini ilmiy isbotlab bergan.
+
+=== [ID: KB-26] | [KATEGORIYA: O'zbekiston Tarixi va Ilm-Fani] | [MAVZU: Abu Rayhon Beruniy, Ibn Sino va Mirzo Ulug'bek (Aniq Faktlar)] ===
+1. **Abu Rayhon Beruniy** (973-yil, Kat / Xorazm — 1048-yil, G'azna): qomusiy olim, astronom, geograf. «Qadimgi xalqlardan qolgan yodgorliklar», «Hindiston» va «Qonuni Mas'udiy» asarlari muallifi; Yer radiusini trigonometrik usulda yuqori aniqlikda hisoblagan va Amerika qit'asi mavjudligini ilmiy taxmin qilgan.
+2. **Abu Ali ibn Sino (Avitsenna)** (980-yil, Afshona / Buxoro — 1037-yil, Hamadon): buyuk tabib va faylasuf. 5 jildlik «Tib qonunlari» (Al-Qonun fit-tibb) asari asrlar davomida Sharq va Yevropa tibbiyot universitetlarida asosiy darslik bo'lgan.
+3. **Mirzo Ulug'bek (Muhammad Tarag'oy)** (1394-yil, Sultoniya — 1449-yil, Samarqand): Amir Temurning nabirasi, olim va hukmdor. Samarqandda buyuk rasadxona qurdirib, 1018 ta yulduz koordinatalarini o'z ichiga olgan **«Ziji jadidi Ko'ragoniy»** astronomik jadvalini yaratgan; yil uzunligini 365 kun 6 soat 10 daqiqa 8 soniya deb nihoyatda aniq hisoblagan.
+
+=== [ID: KB-27] | [KATEGORIYA: Sun'iy Intellekt va LLM] | [MAVZU: LLM Tezligi (TTFT vs Tokens/s), Batching va Sifat Muvozanati] ===
+Mahalliy (CPU) LLM tezligi ikki xil ko'rsatkichdan iborat:
+1. **TTFT (Time To First Token — prefill tezligi):** Kirish promptini qayta ishlash vaqti. Statik `system` prompt orqali **KV-Cache prefiksini saqlash**, `n_batch`/`n_ubatch` ni 512 ga ko'tarish (AVX2/LLAMAFILE GEMM optimizatsiyasi) va shovqinsiz qisqa kontekst uzatish sifatni 0% pasaytirmasdan TTFT ni keskin tezlashtiradi.
+2. **Decode tezligi (tokens/soniya):** Har bir yangi token generatsiya bo'lishida butun model vaznlari operativ xotiradan (RAM) o'qiladi; shuning uchun bu ko'rsatkich xotira o'tkazuvchanligi va CPU yadrolari soni bilan cheklanadi. Sifatni saqlab qolish uchun GGUF Q5_K_M kvantlashini buzmasdan, ortiqcha prompt yukini kamaytirish va KV-Cache qayta ishlatish eng to'g'ri muhandislik yechimidir.
+
+=== [ID: KB-28] | [KATEGORIYA: O'zbek Tili va Yozuv Madaniyati] | [MAVZU: O'zbek Lotin Adabiy Imlosi va Texnik Matn Qoidalari] ===
+O'zbek lotin imlosining asosiy qoidalari:
+- `o'` va `g'` harflarida tutuq/okina belgisi to'g'ri yoziladi (`o'zbek`, `to'g'ri`, `g'oya`, `o'zgarish`); `sh`, `ch`, `ng` harf birikmalari saqlanadi.
+- Tutuq belgisi (`'`) unlidan keyin uni cho'zish (`ma'no`, `e'lon`, `ta'sir`), undoshdan keyin esa bo'g'in ajratish (`mas'ul`, `san'at`, `qat'iy`) vazifasini bajaradi.
+- Texnik o'zbek tilida xalqaro dasturlash atamalari (API, cache, async, thread, index, commit) sun'iy tarjima qilinmasdan, tabiiy o'zbekcha fe'l va qo'shimchalar bilan uyg'un qo'llaniladi.
+
+=== [ID: KB-29] | [KATEGORIYA: Frontend va HTML5] | [MAVZU: Semantik HTML5 Tuzilishi va Accessibility (MDN Standarti)] | [MANBA: MDN Web Docs] | [DOMEN: tech_official] ===
+Rasmiy MDN Web Docs standartiga ko'ra:
+1. Sahifada asosiy mazmun uchun yagona `<main>`, navigatsiya uchun `<nav>`, sarlavha/quyi qism uchun `<header>` va `<footer>`, mantiqiy bloklar uchun `<section>` va `<article>` ishlatiladi.
+2. Bosiladigan amal uchun `<div>` emas, har doim `<button type="button">` va sahifalar orasida o'tish uchun `<a href="...">` ishlatiladi.
+3. Har bir `<input>` maydoni `<label for="id">` bilan bog'lanishi, ikonka tugmalarda esa aniq `aria-label` bo'lishi shart.
+
+=== [ID: KB-30] | [KATEGORIYA: Frontend va CSS] | [MAVZU: Zamonaviy CSS Grid, Flexbox va Tailwind CSS v4 Qoidalari] | [MANBA: MDN Web Docs & Tailwind v4 Docs] | [DOMEN: tech_official] ===
+1. Bir o'lchamli qator/ustun tekislash uchun Flexbox (`display: flex; gap: 12px`), ikki o'lchamli moslashuvchan panjara uchun CSS Grid (`grid-template-columns: repeat(auto-fit, minmax(240px, 1fr))`) qo'llaniladi.
+2. Shrift o'lchami uchun `clamp(1rem, 2vw, 1.5rem)`, rang va oraliqlar uchun `:root` CSS o'zgaruvchilari (`--accent`) qulay.
+3. Tailwind CSS v4 da global CSS faylida `@tailwind base` emas, `@import "tailwindcss";` yoziladi.
+
+=== [ID: KB-31] | [KATEGORIYA: Python va FastAPI] | [MAVZU: FastAPI Validatsiya, SSE StreamingResponse va Xavfsiz Async I/O] | [MANBA: FastAPI Official Docs] | [DOMEN: tech_official] ===
+1. Kiruvchi JSON ma'lumotlari `Pydantic BaseModel` bilan avtomatik tekshiriladi; xato maydonda `422` qaytadi.
+2. Real-vaqt oqim (SSE) uchun `StreamingResponse(..., media_type="text/event-stream")` va `Cache-Control: no-cache` qo'llaniladi.
+3. `async def` marshrutlarda `time.sleep()` yoki bloklovchi `requests` ishlatish Event Loop'ni to'xtatib qo'yadi.
+
+=== [ID: KB-32] | [KATEGORIYA: O'zbek Tili Uslubiyati] | [MAVZU: Tabiiy O'zbekcha Gap Qurilishi va Tarjima Kalkalaridan Qochish] | [MANBA: O'zbek Adabiy Tili va Tarjima Madaniyati] | [DOMEN: uzbek_lang] ===
+Sof va tabiiy o'zbek tilida yozish uchun g'ayritabiiy tarjima kalkalaridan qochish shart:
+1. Sun'iy majhul qoliplar o'rniga aniq fe'l ishlat: *"Foydalanuvchi tomonidan tugma bosilishi amalga oshiriladi"* emas -> **"Foydalanuvchi tugmani bosadi"**.
+2. *"Bu sizga X qilish imkonini beradi"* iborasini takrorlama; o'rniga **"Bu X qilishga yordam beradi"** yoki **"... orqali X ni bajarish mumkin"** deb yoz.
+3. *"Muammo yuzaga kelishi mumkin bo'ladi"* o'rniga **"muammo chiqishi mumkin"** shakli tabiiy.
+
+=== [ID: KB-33] | [KATEGORIYA: O'zbek Tili Grammatikasi] | [MAVZU: Kelishik, Egalik, Son-Ko'plik Mosligi va Tovush Almashishi] | [MANBA: O'zbek Tili Morfologiya va Sintaksisi] | [DOMEN: uzbek_lang] ===
+1. Sondan keyin ko'plik `-lar` qo'shilmaydi: *"5 ta fayllar"* emas -> **"5 ta fayl"**, *"ikkita tugmalar"* emas -> **"ikkita tugma"**.
+2. Qaratqich (`-ning`) va tushum (`-ni`) kelishiklari aniq ajratiladi: *"faylning nomi"* (egalik), *"faylni ochish"* (fe'l boshqaruvi).
+3. Unli qo'shimcha kelganda o'zbekcha so'zlarda `k -> g` (`yurak -> yuragi`), `q -> g'` (`qishloq -> qishlog'i`) almashadi; ammo xalqaro texnik atamalar (`debug`, `config`, `blog`, `tag`) o'zgarmaydi.
+
+=== [ID: KB-34] | [KATEGORIYA: O'zbekiston Tarixi va Ilm-Fani] | [MAVZU: Zahiriddin Muhammad Bobur va Ahmad al-Farg'oniy (Aniq Faktlar)] | [MANBA: O'zbekiston Milliy Ensiklopediyasi] | [DOMEN: facts_uz] ===
+1. **Zahiriddin Muhammad Bobur** (1483-yil 14-fevral, Andijon — 1530-yil 26-dekabr, Agra): shoir, tarixchi, Boburiylar sulolasi asoschisi, mashhur **«Boburnoma»** asari muallifi.
+2. **Ahmad al-Farg'oniy** (taxminan 797–865-yillar, Farg'ona — Qohira): buyuk astronom va muhandis; 861-yilda Qohirada Nil daryosi sathini o'lchaydigan **Miqyos an-Nil** (Nilometr) inshootini qurgan.
+
+
